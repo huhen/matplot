@@ -42,7 +42,14 @@ RUN set -e; \
 # Create a non-root user 'dev' with host UID/GID
 RUN set -e; \
     echo "Create group $USERNAME with GID=$USER_GID"; \
-    groupadd --gid $USER_GID $USERNAME; \
+    if ! getent group $USER_GID > /dev/null 2>&1; then \
+        groupadd --gid $USER_GID $USERNAME; \
+    else \
+        echo "Group with GID $USER_GID already exists, reusing..."; \
+        # Optionally, get existing group name
+        EXISTING_GROUP=$(getent group $USER_GID | cut -d: -f1); \
+        echo "Existing group: $EXISTING_GROUP"; \
+    fi; \
     \
     echo "Create user $USERNAME with UID=$USER_UID and GID=$USER_GID"; \
     useradd -ms /bin/bash --uid $USER_UID --gid $USER_GID $USERNAME; \
